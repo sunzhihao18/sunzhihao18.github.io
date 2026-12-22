@@ -1,3 +1,218 @@
+/* Benchmark comparisons */
+.benchmark-header {
+  margin-bottom: 30px;
+}
+
+.benchmark-header .benchmark-note {
+  color: var(--fg-soft);
+  font-size: 0.82rem;
+}
+
+.benchmark-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px 36px;
+}
+
+.benchmark {
+  --bg: #fff;
+  --fg: #18181b;
+  --fg-soft: #52525b;
+  --fg-muted: #71717a;
+  --border: #e7e7eb;
+  --accent: #4f5bd5;
+  color-scheme: light;
+  margin: 0;
+  padding: 16px 12px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.benchmark figcaption {
+  display: grid;
+  grid-template-rows: 48px auto;
+  place-items: center;
+  gap: 4px;
+  margin-bottom: 26px;
+}
+
+.benchmark-metric {
+  color: var(--fg-soft);
+  font-size: 0.73rem;
+}
+
+.benchmark-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #111;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.benchmark-link:hover {
+  opacity: 0.75;
+}
+
+.benchmark-link img {
+  width: auto;
+  height: 25px;
+  max-width: 165px;
+  object-fit: contain;
+}
+
+.benchmark-link img[alt="Bench2Dex"] {
+  height: 48px;
+}
+
+.benchmark-link img[alt="DexJoCo"] {
+  height: 22px;
+}
+
+.benchmark-link img[alt="HandsOn"] {
+  height: 29px;
+}
+
+.benchmark-plot {
+  display: grid;
+  grid-template-columns: 2em 1fr;
+  gap: 10px;
+  height: clamp(154px, 13vw, 220px);
+  margin-bottom: 40px;
+  font-size: 0.68rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.benchmark-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: -0.5em 0;
+  color: var(--fg-muted);
+  text-align: right;
+}
+
+.benchmark-bars {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding-inline: 2%;
+  container-type: inline-size;
+  border-inline: 1px solid var(--border);
+  background: linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 100% 25%;
+  box-shadow: 0 1px var(--border);
+}
+
+.has-axis-break .benchmark-bars::after {
+  content: "";
+  position: absolute;
+  bottom: var(--break-position);
+  left: -7px;
+  width: 13px;
+  height: 4px;
+  transform: translateY(50%) skewY(-22deg);
+  border-block: 1.5px solid var(--border);
+  background: var(--bg);
+  pointer-events: none;
+}
+
+.benchmark-bar {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  color: var(--fg-soft);
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.benchmark-column {
+  position: relative;
+  width: 66%;
+  height: var(--score);
+  border-radius: 7px 7px 0 0;
+  background: color-mix(in srgb, var(--fg-muted) 48%, var(--bg));
+  transition: background-color 0.18s ease;
+}
+
+.benchmark-value {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  bottom: calc(100% + 5px);
+  padding: 2px;
+  background: var(--bg);
+  font-size: min(1.08em, 5cqi);
+}
+
+.benchmark-method {
+  position: absolute;
+  top: calc(100% + 22px);
+  translate: 0 -50%;
+  width: 88%;
+  min-width: min-content;
+  text-align: center;
+  text-wrap: balance;
+  text-rendering: geometricPrecision;
+  line-height: 1.2;
+  font-size: min(1em, 4.4cqi);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.benchmark-bar[data-method="GigaWorld-Policy-0.6"] .benchmark-method,
+.benchmark:has(img[alt="Mind2Act"], img[alt="HandsOn"]) .benchmark-method {
+  transform: scaleX(0.92);
+}
+
+.benchmark-bar[data-method="WAX"],
+.benchmark-bar[data-method="WAX"] .benchmark-method {
+  color: var(--fg);
+  font-weight: 800;
+}
+
+.benchmark-bar[data-method="WAX"] .benchmark-column {
+  background: #ffce59;
+}
+
+.benchmark-bar.is-muted .benchmark-column {
+  background: var(--border);
+}
+
+.benchmark-bar:not(.is-muted):is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--fg);
+  font-weight: 800;
+}
+
+@media (max-width: 940px) {
+  .benchmark-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .benchmark-grid {
+    grid-template-columns: 1fr;
+    row-gap: 36px;
+  }
+
+  .benchmark-plot {
+    font-size: 0.75rem;
+  }
+}
+
 .demo-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -584,6 +584,21 @@ button:focus-visible {
     font-size: 0.78rem;
   }
 }
+@media (max-width: 860px) {
+  .authors {
+    display: block;
+    text-wrap: balance;
+    line-height: 1.9;
+  }
+  .author-row {
+    display: contents;
+  }
+  .author-row > span {
+    display: inline-block;
+    margin-inline: 0.35em;
+    white-space: nowrap;
+  }
+}
 @media (max-width: 720px) {
   html {
     font-size: 16px;
@@ -606,9 +621,6 @@ button:focus-visible {
   }
   .authors {
     font-size: 1rem;
-  }
-  .author-row {
-    gap: 4px 16px;
   }
   .affiliations {
     gap: 8px;

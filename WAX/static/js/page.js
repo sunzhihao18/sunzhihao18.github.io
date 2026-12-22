@@ -29,6 +29,170 @@ if (themeButton) {
   });
 }
 
+// List each benchmark's methods in display order.
+const benchmarks = [
+  {
+    name: "RoboDojo",
+    logo: "static/images/benchmarks/robodojo.png",
+    url: "https://robodojo-benchmark.com/leaderboard",
+    metric: "Sim · Success Rate (%)",
+    axisMax: 40,
+    scores: {
+      "π₀.₅": 6.93,
+      OpenWAM: 11.92,
+      "GPT-6 Astra": 22.48,
+      InternW0: 23.91,
+      WAX: 27.75,
+    },
+  },
+  {
+    name: "Mind2Act",
+    logo: "static/images/benchmarks/mind2act.png",
+    url: "https://mind2act-world.com/leaderboard.html#board-e2e",
+    metric: "Clean · Success Rate (%)",
+    axisMax: 20,
+    // WAX Table 4 uses 900 public Clean validation episodes for WAX and 4,500 per baseline.
+    scores: {
+      FastWAM: 4.4,
+      "π₀.₅": 7.56,
+      OpenWAM: 8.76,
+      InternW0: 9.04,
+      WAX: 16.89,
+    },
+  },
+  {
+    name: "LocoMan",
+    logo: "static/images/benchmarks/locoman.svg",
+    url: "https://zhutengjie.github.io/LocoMan_page/#benchmark",
+    showName: true,
+    metric: "Base · Success Rate (%)",
+    // Placeholder values for the local preview. Replace before publishing.
+    scores: {
+      OpenWAM: 50,
+      "π₀.₅": 50,
+      "GR00T N1.7": 50,
+      "WB-WAM": 50,
+      WAX: 50,
+    },
+  },
+  {
+    name: "Bench2Dex",
+    logo: "static/images/benchmarks/bench2dex.png",
+    url: "https://bench2dex.github.io/Bench2Dex-Leaderboard/?policy_scope=without-tactile#policy-leaderboard",
+    metric: "Vision-Only · Score",
+    axisBreak: [10, 30],
+    scores: {
+      "π₀.₅": 42.05,
+      "Phoenix-MWA": 59.07,
+      "GigaWorld-Policy-0.6": 64.64,
+      DexWLA: 75.55,
+      WAX: 75.63,
+    },
+  },
+  {
+    name: "DexJoCo",
+    logo: "static/images/benchmarks/dexjoco.svg",
+    url: "https://dexjoco.github.io/#dexjoco",
+    metric: "Rand-Obj w/o iPad · Success Rate (%)",
+    // WAX Table 2, one policy for all tasks, averaged over the ten tasks excluding iPad.
+    scores: {
+      "π₀.₅": 38.5,
+      FastWAM: 52.9,
+      DECO: 58,
+      PointWAM: 69,
+      WAX: 71.5,
+    },
+  },
+  {
+    name: "HandsOn",
+    logo: "static/images/benchmarks/handson.svg",
+    url: "https://llltttwww.github.io/HandsOn-website/leaderboard.html",
+    metric: "Core-50 · Success Rate (%)",
+    axisMax: 60,
+    scores: {
+      "GPT-6 Astra": 5.2,
+      "π₀.₅": 24.86,
+      FastWAM: 26.38,
+      OpenWAM: 29.06,
+      WAX: 49.86,
+    },
+  },
+];
+
+const benchmarkGrid = document.querySelector("[data-benchmarks]");
+const chartTemplate = document.getElementById("benchmark-chart");
+const barTemplate = document.getElementById("benchmark-bar");
+
+for (const benchmark of benchmarks) {
+  const chart = chartTemplate.content.firstElementChild.cloneNode(true);
+  const link = chart.querySelector(".benchmark-link");
+  const logo = link.querySelector("img");
+  link.href = benchmark.url;
+  logo.src = benchmark.logo;
+  if (benchmark.showName) link.append(benchmark.name);
+  else logo.alt = benchmark.name;
+  chart.querySelector(".benchmark-metric").textContent =
+    benchmark.metric ?? "Success Rate (%) · Illustrative data";
+  const bars = chart.querySelector(".benchmark-bars");
+  const axis = chart.querySelector(".benchmark-axis");
+  const [lower, upper] = benchmark.axisBreak ?? [0, 0];
+  const omitted = Math.min(...Object.values(benchmark.scores)) > upper ? upper - lower : 0;
+  const range = (benchmark.axisMax ?? 100) - omitted;
+  if (omitted > 0) {
+    chart.style.setProperty("--break-position", `${(lower / range) * 100}%`);
+    chart.classList.add("has-axis-break");
+    chart.setAttribute("aria-description", `The vertical axis skips ${lower} to ${upper}.`);
+  }
+  for (let step = 0; step <= 4; step++) {
+    const tick = document.createElement("span");
+    const value = ((4 - step) * range) / 4;
+    tick.textContent = value > lower ? value + omitted : value;
+    axis.append(tick);
+  }
+
+  let selectedMethod = null;
+
+  function highlightMethod(method) {
+    for (const bar of bars.children) {
+      bar.classList.toggle("is-muted", method !== null && bar.dataset.method !== method);
+      bar.setAttribute("aria-pressed", bar.dataset.method === selectedMethod);
+    }
+  }
+
+  for (const [method, value] of Object.entries(benchmark.scores)) {
+    const bar = barTemplate.content.firstElementChild.cloneNode(true);
+    const score = benchmark.metric ? value.toFixed(2) : value + "%";
+    bar.dataset.method = method;
+    const height = ((value - omitted) / range) * 100;
+    bar.style.setProperty("--score", height + "%");
+    bar.querySelector(".benchmark-value").textContent = score;
+    bar.querySelector(".benchmark-method").textContent = method;
+    bar.title = method;
+    bar.setAttribute("aria-label", `${benchmark.name}, ${method}, ${score}`);
+
+    bar.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse" && selectedMethod === null) highlightMethod(method);
+    });
+    bar.addEventListener("pointerleave", () => highlightMethod(selectedMethod));
+    bar.addEventListener("focus", () => {
+      if (bar.matches(":focus-visible")) highlightMethod(method);
+    });
+    bar.addEventListener("blur", () => highlightMethod(selectedMethod));
+    bar.addEventListener("click", () => {
+      selectedMethod = selectedMethod === method ? null : method;
+      highlightMethod(selectedMethod);
+    });
+    bars.append(bar);
+  }
+  chart.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      selectedMethod = null;
+      highlightMethod(null);
+    }
+  });
+  benchmarkGrid.append(chart);
+}
+
 // Each task tab selects a pair of robot rollouts; videos pause when off screen.
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const visibleVideos = new Set();
