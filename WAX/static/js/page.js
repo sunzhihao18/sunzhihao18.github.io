@@ -196,6 +196,7 @@ for (const benchmark of benchmarks) {
 // Each task tab selects a pair of robot rollouts; videos pause when off screen.
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const visibleVideos = new Set();
+const film = document.querySelector("#hero-video");
 const players = [...document.querySelectorAll("[data-clip-player]")];
 const playVisible = (video) => {
   if (visibleVideos.has(video) && !reducedMotion.matches) video.play().catch(() => {});
@@ -205,7 +206,7 @@ const observer = new IntersectionObserver(
     entries.forEach(({ target, isIntersecting }) => {
       if (isIntersecting) {
         visibleVideos.add(target);
-        playVisible(target);
+        if (target !== film) playVisible(target);
       } else {
         visibleVideos.delete(target);
         target.pause();
@@ -333,6 +334,42 @@ reducedMotion.addEventListener("change", () =>
     });
   }),
 );
+
+// Use the final frame as the cover. Only a button press starts playback.
+const filmToggle = document.querySelector(".film-toggle");
+let showingCover = true;
+
+function showClosingPose() {
+  if (showingCover) film.currentTime = Math.max(0, film.duration - 0.01);
+}
+
+function updateFilmToggle() {
+  filmToggle.classList.toggle("is-playing", !film.paused);
+  filmToggle.setAttribute("aria-label", film.paused ? "Play video" : "Pause video");
+}
+
+filmToggle.hidden = false;
+filmToggle.addEventListener("click", () => {
+  if (!film.paused) {
+    film.pause();
+    return;
+  }
+  if (showingCover || film.ended) film.currentTime = 0;
+  showingCover = false;
+  film.play().catch(updateFilmToggle);
+});
+film.addEventListener("play", updateFilmToggle);
+film.addEventListener("pause", updateFilmToggle);
+film.addEventListener("error", () => {
+  film.hidden = true;
+  filmToggle.hidden = true;
+});
+if (film.readyState >= 1) showClosingPose();
+else film.addEventListener("loadedmetadata", showClosingPose, { once: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) film.pause();
+});
+observer.observe(film);
 
 // Copy BibTeX
 const copyBtn = document.querySelector(".copy-btn");
