@@ -206,7 +206,8 @@ const observer = new IntersectionObserver(
     entries.forEach(({ target, isIntersecting }) => {
       if (isIntersecting) {
         visibleVideos.add(target);
-        if (target !== film) playVisible(target);
+        if (target === film) playFilmIfVisible();
+        else playVisible(target);
       } else {
         visibleVideos.delete(target);
         target.pause();
@@ -335,12 +336,28 @@ reducedMotion.addEventListener("change", () =>
   }),
 );
 
-// Use the final frame as the cover. Only a button press starts playback.
+// Play once, leaving the final frame visible until the visitor chooses replay.
 const filmToggle = document.querySelector(".film-toggle");
-let showingCover = true;
+let playRequested = !reducedMotion.matches;
 
 function showClosingPose() {
-  if (showingCover) film.currentTime = Math.max(0, film.duration - 0.01);
+  if (playRequested) return;
+  if (film.readyState < 1) {
+    film.addEventListener("loadedmetadata", showClosingPose, { once: true });
+    return;
+  }
+  film.currentTime = Math.max(0, film.duration - 0.01);
+}
+
+function playFilmIfVisible() {
+  if (!playRequested || document.hidden || !visibleVideos.has(film) || film.ended) return;
+  film.play().catch((error) => {
+    if (error.name === "NotAllowedError") {
+      playRequested = false;
+      showClosingPose();
+    }
+    updateFilmToggle();
+  });
 }
 
 function updateFilmToggle() {
@@ -351,12 +368,13 @@ function updateFilmToggle() {
 filmToggle.hidden = false;
 filmToggle.addEventListener("click", () => {
   if (!film.paused) {
+    playRequested = false;
     film.pause();
     return;
   }
-  if (showingCover || film.ended) film.currentTime = 0;
-  showingCover = false;
-  film.play().catch(updateFilmToggle);
+  if (film.ended || film.duration - film.currentTime < 0.02) film.currentTime = 0;
+  playRequested = true;
+  playFilmIfVisible();
 });
 film.addEventListener("play", updateFilmToggle);
 film.addEventListener("pause", updateFilmToggle);
@@ -364,10 +382,10 @@ film.addEventListener("error", () => {
   film.hidden = true;
   filmToggle.hidden = true;
 });
-if (film.readyState >= 1) showClosingPose();
-else film.addEventListener("loadedmetadata", showClosingPose, { once: true });
+if (reducedMotion.matches) showClosingPose();
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) film.pause();
+  else playFilmIfVisible();
 });
 observer.observe(film);
 
